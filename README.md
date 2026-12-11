@@ -34,8 +34,54 @@
 
 Вивід кроків 1.1, 1.3 і 1.4:
 
-```text
+```
+root@pc:/lab/work# ip -br -4 addr
+ip route
+lo               UNKNOWN        127.0.0.1/8 
+eth0@if19        UP             192.168.11.128/24 
+default via 192.168.11.1 dev eth0 
+192.168.11.0/24 dev eth0 proto kernel scope link src 192.168.11.128
 
+root@pc:/lab/work# ip route get $VPN
+ip route get $SRV
+ip route get $INTRA
+ping -c 2 $VPN
+ping -c 2 $SRV
+192.168.11.244 dev eth0 src 192.168.11.128 uid 0 
+    cache 
+203.0.113.126 via 192.168.11.1 dev eth0 src 192.168.11.128 uid 0 
+    cache 
+172.20.178.11 via 192.168.11.1 dev eth0 src 192.168.11.128 uid 0 
+    cache 
+PING 192.168.11.244 (192.168.11.244) 56(84) bytes of data.
+64 bytes from 192.168.11.244: icmp_seq=1 ttl=64 time=0.065 ms
+64 bytes from 192.168.11.244: icmp_seq=2 ttl=64 time=0.057 ms
+
+--- 192.168.11.244 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1006ms
+rtt min/avg/max/mdev = 0.057/0.061/0.065/0.004 ms
+PING 203.0.113.126 (203.0.113.126) 56(84) bytes of data.
+64 bytes from 203.0.113.126: icmp_seq=1 ttl=62 time=0.117 ms
+64 bytes from 203.0.113.126: icmp_seq=2 ttl=62 time=0.084 ms
+
+--- 203.0.113.126 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1022ms
+rtt min/avg/max/mdev = 0.084/0.100/0.117/0.016 ms
+
+root@pc:/lab/work# lg home addr; lg home route
+lg isp addr; lg isp route
+lo               UNKNOWN        127.0.0.1/8 
+lan0@if20        UP             192.168.11.1/24 
+wan0@if21        UP             100.117.231.242/29 
+default via 100.117.231.241 dev wan0 
+100.117.231.240/29 dev wan0 proto kernel scope link src 100.117.231.242 
+192.168.11.0/24 dev lan0 proto kernel scope link src 192.168.11.1 
+lo               UNKNOWN        127.0.0.1/8 
+dc0@if13         UP             203.0.113.1/24 
+cust0@if14       UP             100.117.231.241/29 
+100.117.231.240/29 dev cust0 proto kernel scope link src 100.117.231.241 
+192.0.2.0/24 via 203.0.113.126 dev dc0 
+203.0.113.0/24 dev dc0 proto kernel scope link src 203.0.113.1
 ```
 
 Розрахунок для власної адреси (крок 1.2), хід розрахунку:
