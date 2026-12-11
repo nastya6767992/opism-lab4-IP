@@ -165,14 +165,78 @@ traceroute to 203.0.113.126 (203.0.113.126), 30 hops max, 60 byte packets
 
 Вивід кроків 3.1 і 3.2:
 
-```text
+```
+root@pc:/lab/work# ping -c 2 -W 2 $INTRA
+traceroute -n -m 4 $INTRA
+PING 172.20.178.11 (172.20.178.11) 56(84) bytes of data.
+From 100.117.231.241 icmp_seq=1 Destination Net Unreachable
+From 100.117.231.241 icmp_seq=2 Destination Net Unreachable
 
+--- 172.20.178.11 ping statistics ---
+2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 1023ms
+
+traceroute to 172.20.178.11 (172.20.178.11), 4 hops max, 60 byte packets
+ 1  192.168.11.1  0.051 ms  0.016 ms  0.012 ms
+ 2  * * *
+ 3  * * *
+ 4  * * *
+
+root@pc:/lab/work# export CORP="172.20.0.0/16" VPN="192.168.11.244" INTRA="172.20.178.11"
+ip route add 172.20.0.0/16 via 192.168.11.244
+ip route
+ip route get 172.20.178.11
+ping -c 2 172.20.178.11
+traceroute -n 172.20.178.11
+curl -s [http://172.20.178.11/](http://172.20.178.11/)
+default via 192.168.11.1 dev eth0 
+172.20.0.0/16 via 192.168.11.244 dev eth0 
+192.168.11.0/24 dev eth0 proto kernel scope link src 192.168.11.128 
+172.20.178.11 via 192.168.11.244 dev eth0 src 192.192.168.11.128 uid 0 
+    cache 
+PING 172.20.178.11 (172.20.178.11) 56(84) bytes of data.
+64 bytes from 172.20.178.11: icmp_seq=1 ttl=63 time=0.084 ms
+64 bytes from 172.20.178.11: icmp_seq=2 ttl=63 time=0.067 ms
+
+--- 172.20.178.11 ping statistics ---
+2 packets transmitted, 2 received, 0% packet loss, time 1012ms
+rtt min/avg/max/mdev = 0.067/0.075/0.084/0.008 ms
+traceroute to 172.20.178.11 (172.20.178.11), 30 hops max, 60 byte packets
+ 1  192.168.11.244  0.050 ms  0.015 ms  0.014 ms
+ 2  172.20.178.11  0.031 ms  0.023 ms  0.018 ms
+intra 172.20.178.11
 ```
 
 Вивід кроку 3.3:
 
-```text
+```
+root@pc:/lab/work# export SRV="203.0.113.126" INTRA="172.20.178.11"
+ip link add ov0 type veth peer name ov1
+ip addr add 203.0.113.200/24 dev ov0
+ip link set ov0 up; ip link set ov1 up
+ip route
+ip route get $SRV
+ping -c 3 -W 4 $SRV
+ping -c 1 $INTRA | sed -n 2p
+curl -sS -m 5 http://$SRV/
+ip link del ov0
+ping -c 1 $SRV | sed -n 2p
+default via 192.168.11.1 dev eth0 
+172.20.0.0/16 via 192.168.11.244 dev eth0 
+192.168.11.0/24 dev eth0 proto kernel scope link src 192.168.11.128 
+203.0.113.0/24 dev ov0 proto kernel scope link src 203.0.113.200 
+203.0.113.126 dev ov0 src 203.0.113.200 uid 0 
+    cache 
+PING 203.0.113.126 (203.0.113.126) 56(84) bytes of data.
+From 203.0.113.200 icmp_seq=1 Destination Host Unreachable
+From 203.0.113.200 icmp_seq=2 Destination Host Unreachable
+From 203.0.113.200 icmp_seq=3 Destination Host Unreachable
 
+--- 203.0.113.126 ping statistics ---
+3 packets transmitted, 0 received, +3 errors, 100% packet loss, time 2028ms
+pipe 3
+64 bytes from 172.20.178.11: icmp_seq=1 ttl=63 time=0.055 ms
+curl: (7) Failed to connect to 203.0.113.126 port 80 after 3062 ms: Couldn't connect to server
+64 bytes from 203.0.113.126: icmp_seq=1 ttl=62 time=0.102 ms
 ```
 
 | Показник | До маршруту (3.1) | Після маршруту (3.2) | З інтерфейсом `ov0` (3.3) |
