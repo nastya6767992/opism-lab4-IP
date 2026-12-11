@@ -279,7 +279,8 @@ curl: (7) Failed to connect to 203.0.113.126 port 80 after 3062 ms: Couldn't con
 
 Вивід кроків 4.1 і 4.2:
 
-``root@pc:/lab/work# curl -s -w "local %{local_ip}:%{local_port}\n" http://$SRV/whoami
+```
+root@pc:/lab/work# curl -s -w "local %{local_ip}:%{local_port}\n" http://$SRV/whoami
 lg home conntrack | grep "dport=80 "
 client 100.117.231.242:47504
 server 203.0.113.126:80
