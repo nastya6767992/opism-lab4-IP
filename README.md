@@ -279,14 +279,50 @@ curl: (7) Failed to connect to 203.0.113.126 port 80 after 3062 ms: Couldn't con
 
 Вивід кроків 4.1 і 4.2:
 
-```text
+``root@pc:/lab/work# curl -s -w "local %{local_ip}:%{local_port}\n" http://$SRV/whoami
+lg home conntrack | grep "dport=80 "
+client 100.117.231.242:47504
+server 203.0.113.126:80
+local 192.168.11.128:47504
+tcp      6 119 TIME_WAIT src=192.168.11.128 dst=203.0.113.126 sport=47504 dport=80 src=203.0.113.126 dst=100.117.231.242 sport=80 dport=47504 [ASSURED] mark=0 use=1
+
+root@pc:/lab/work# lg home nat
+-P PREROUTING ACCEPT
+-P INPUT ACCEPT
+-P OUTPUT ACCEPT
+-P POSTROUTING ACCEPT
+-A PREROUTING -i wan0 -p tcp -m tcp --dport 9535 -j DNAT --to-destination 192.168.11.128:9535
+-A POSTROUTING -o wan0 -j MASQUERADE`
 
 ```
 
 Вивід кроку 4.3:
 
-```text
-
+```
+root@pc:/lab/work# export SRV="203.0.113.126"
+P=9535
+timeout 8 tcpdump -ni eth0 "tcp[tcpflags] & tcp-syn != 0 and (port $P or port$((P+1)))" > t4.txt 2>/dev/null &
+sleep 1
+timeout 6 nc -l $P > nc1.txt &
+timeout 6 nc -l $((P+1)) > nc2.txt &
+sleep 0.5
+curl -s "http://$SRV/connect?port=$P"
+curl -s "http://$SRV/connect?port=$((P+1))"
+wait
+echo "nc1: $(cat nc1.txt)"; echo "nc2: $(cat nc2.txt)"
+cat t4.txt
+[1] 115
+[2] 118
+[3] 119
+connect 100.117.231.242:9535: connected
+[2]-  Done                    timeout 6 nc -l $P > nc1.txt
+connect 100.117.231.242:9536: refused
+[1]-  Exit 124                timeout 8 tcpdump -ni eth0 "tcp[tcpflags] & tcp-syn != 0 and (port $P or port$((P+1)))" > t4.txt 2> /dev/null
+[3]+  Exit 124                timeout 6 nc -l $((P+1)) > nc2.txt
+nc1: srv 059753e9
+nc2: 
+09:43:14.048439 IP 203.0.113.126.37160 > 192.168.11.128.9535: Flags [S], seq 2618061021, win 64240, options [mss 1460,sackOK,TS val 1088584471 ecr 0,nop,wscale 7], length 0
+09:43:14.048450 IP 192.168.11.128.9535 > 203.0.113.126.37160: Flags [S.], seq 1364861106, ack 2618061022, win 65160, options [mss 1460,sackOK,TS val 1975366438 ecr 1088584471,nop,wscale 7], length 0
 ```
 
 | Показник | Значення |
@@ -306,13 +342,21 @@ curl: (7) Failed to connect to 203.0.113.126 port 80 after 3062 ms: Couldn't con
 | Перша | | | | |
 | Друга | | | | |
 
-1. Поясніть, що описує кожна з двох четвірок запису і як `home` використовує другу.
+**1. Поясніть, що описує кожна з двох четвірок запису і як `home` використовує другу.**
 
-2. Сервер з'єднувався з адресою `home`, а в дампі кроку 4.3 сегмент SYN адресовано вашому вузлу. Де і за яким правилом змінено адресу одержувача?
 
-3. Чому з'єднання на порт `P + 1` відхилено, хоча на `pc` цей порт прослуховувався? Який вузол відповів відмовою?
 
-4. Зовнішня адреса `home` належить діапазону 100.64.0.0/10. Що це означає для абонента з такою адресою в реальній мережі?
+**2. Сервер з'єднувався з адресою `home`, а в дампі кроку 4.3 сегмент SYN адресовано вашому вузлу. Де і за яким правилом змінено адресу одержувача?**
+
+
+
+**3. Чому з'єднання на порт `P + 1` відхилено, хоча на `pc` цей порт прослуховувався? Який вузол відповів відмовою?**
+
+
+
+**4. Зовнішня адреса `home` належить діапазону 100.64.0.0/10. Що це означає для абонента з такою адресою в реальній мережі?**
+
+
 
 ## Завдання 5. Діагностика за повідомленнями ICMP
 
