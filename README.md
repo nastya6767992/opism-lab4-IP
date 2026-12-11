@@ -595,16 +595,34 @@ lan0     mtu 1500   UP
 
 | Показник | `srv` | `intra` |
 |---|---|---|
-| Найбільший обсяг даних, що проходить | | |
-| MTU шляху | | |
-| Вузол, на якому шлях звужується | | |
-| Чи надійшло повідомлення Fragmentation Needed | | |
-| Значення `mtu` у `ip route get` після перевірки | | |
+| Найбільший обсяг даних, що проходить |`1432` байти (у відповіді `ping` зазначено `1440 bytes`, оскільки ICMP echo reply містить 8 байт заголовка) |`1272` байти |
+| MTU шляху |`1460` байт |`1300` байт |
+| Вузол, на якому шлях звужується |Канал між `home` і `isp` (обмеження зафіксовано на `1460` байт) |Маршрутизатор `vpn`, інтерфейс `corp0` (`mtu 1300`) |
+| Чи надійшло повідомлення Fragmentation Needed |Так (`From 192.168.11.1 icmp_seq=1 Frag needed and DF set (mtu = 1460)`) |Ні (відкидається правилом на `vpn`, «чорна діра» PMTUD) |
+| Значення `mtu` у `ip route get` після перевірки |`mtu 1460` (кешовано на `599sec`) |Не закешовано автоматично (порожньо / не вказано) |
 
 Вивід кроків 6.3 і 6.4:
 
 ```
+root@pc:/lab/work# export SRV="203.0.113.126" INTRA="172.20.178.11"
+head -c 1000000 /dev/zero > up.bin
+for u in http://$SRV/ http://$INTRA/; do
+  curl -sS -m 10 --data-binary @up.bin -w "code=%{http_code} sent=%{size_upload} time=%{time_total}\n" $u
+done
+srv: received 1000000 bytes
+code=200 sent=1000000 time=0.001707
+curl: (28) Operation timed out after 10001 milliseconds with 0 bytes received
+code=000 sent=65536 time=10.001684
 
+root@pc:/lab/work# export INTRA="172.20.178.11" VPN="192.168.11.244"
+ip route change 172.20.0.0/16 via $VPN mtu 1300
+ip route
+curl -sS -m 10 --data-binary @up.bin -w "code=%{http_code} sent=%{size_upload} time=%{time_total}\n" http://$INTRA/
+default via 192.168.11.1 dev eth0 
+172.20.0.0/16 via 192.168.11.244 dev eth0 mtu 1300 
+192.168.11.0/24 dev eth0 proto kernel scope link src 192.168.11.128 
+intra: received 1000000 bytes
+code=200 sent=1000000 time=0.001925
 ```
 
 **1. Яке значення MTU має інтерфейс `home`, через який проходить пакет до `srv`? Підтвердіть виводом `lg`.**
