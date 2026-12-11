@@ -479,15 +479,119 @@ code=000 total=0.000187
 Вивід кроків 6.1 і 6.2:
 
 ```
+root@pc:/lab/work# export SRV="203.0.113.126"
+ping -c 1 -M do -s 1472 $SRV
+ip route get $SRV
+PING 203.0.113.126 (203.0.113.126) 1472(1500) bytes of data.
+From 192.168.11.1 icmp_seq=1 Frag needed and DF set (mtu = 1460)
 
+--- 203.0.113.126 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+
+203.0.113.126 via 192.168.11.1 dev eth0 src 192.168.11.128 uid 0 
+    cache expires 599sec mtu 1460
+
+root@pc:/lab/work# export SRV="203.0.113.126"
+ping -c 1 -M do -s 1432 $SRV | sed -n 2p
+ping -c 1 -M do -s 1433 $SRV
+tracepath -n $SRV
+1440 bytes from 203.0.113.126: icmp_seq=1 ttl=62 time=0.133 ms
+PING 203.0.113.126 (203.0.113.126) 1433(1461) bytes of data.
+ping: local error: message too long, mtu=1460
+
+--- 203.0.113.126 ping statistics ---
+1 packets transmitted, 0 received, +1 errors, 100% packet loss, time 0ms
+
+ 1?: [LOCALHOST]                      pmtu 1500
+ 1:  192.168.11.1                                          0.061ms 
+ 1:  192.168.11.1                                          0.023ms 
+ 2:  192.168.11.1                                          0.023ms pmtu 1460
+ 2:  100.117.231.241                                       0.151ms 
+ 3:  203.0.113.126                                         0.059ms reached
+     Resume: pmtu 1460 hops 3 back 3
+
+root@pc:/lab/work# export INTRA="172.20.178.11"
+ping -c 2 -W 1 -M do -s 1472 $INTRA
+PING 172.20.178.11 (172.20.178.11) 1472(1500) bytes of data.
+
+--- 172.20.178.11 ping statistics ---
+2 packets transmitted, 0 received, 100% packet loss, time 1039ms
+
+root@pc:/lab/work# export INTRA="172.20.178.11"
+for s in 1400 1300 1200; do
+  printf '%s: ' "$s"
+  ping -c 1 -W 1 -M do -s "$s" "$INTRA" | grep -c 'bytes from'
+done
+1400: 0
+1300: 0
+1200: 1
+
+root@pc:/lab/work# export INTRA="172.20.178.11"
+for s in 1250 1275 1280; do
+  printf '%s: ' "$s"
+  ping -c 1 -W 1 -M do -s "$s" "$INTRA" | grep -c 'bytes from'
+done
+1250: 1
+1275: 0
+1280: 0
+
+root@pc:/lab/work# export INTRA="172.20.178.11"
+for s in 1262 1268 1272; do
+  printf '%s: ' "$s"
+  ping -c 1 -W 1 -M do -s "$s" "$INTRA" | grep -c 'bytes from'
+done
+1262: 1
+1268: 1
+1272: 1
+
+root@pc:/lab/work# export INTRA="172.20.178.11"
+for s in 1273 1274; do
+  printf '%s: ' "$s"
+  ping -c 1 -W 1 -M do -s "$s" "$INTRA" | grep -c 'bytes from'
+done
+1273: 0
+1274: 0
+
+root@pc:/lab/work# export INTRA="172.20.178.11"
+ip route get $INTRA
+tracepath -n -m 4 $INTRA
+lg vpn link
+lg vpn filter
+172.20.178.11 via 192.168.11.244 dev eth0 src 192.168.11.128 uid 0 
+    cache 
+ 1?: [LOCALHOST]                      pmtu 1500
+ 1:  192.168.11.244                                        0.142ms 
+ 1:  192.168.11.244                                        0.055ms 
+ 2:  no reply
+ 3:  no reply
+ 4:  no reply
+     Too many hops: pmtu 1500
+     Resume: pmtu 1500 
+lo       mtu 65536  UNKNOWN
+corp0    mtu 1300   UP
+lan0     mtu 1500   UP
+-P INPUT ACCEPT
+-P FORWARD ACCEPT
+-P OUTPUT ACCEPT
+-A OUTPUT -p icmp -m icmp --icmp-type 3/4 -j DROP
 ```
 
 Спроби пошуку межі для `intra`:
 
 | № | Обсяг даних `-s` | Відповідь отримано (1 / 0) |
 |---|---|---|
-| 1 | 1400 | |
-| | | |
+| 1 |1472 |0 |
+| 2 |1400 |0 |
+| 3 |1300 |0 |
+| 4 |1200 |1 |
+| 5 |1250 |1 |
+| 6 |1275 |0 |
+| 7 |1280 |0 |
+| 8 |1262 |1 |
+| 9 |1268 |1 |
+| 10 |1272 |1 |
+| 11 |1273 |0 |
+| 12 |1274 |0 |
 
 | Показник | `srv` | `intra` |
 |---|---|---|
@@ -499,19 +603,29 @@ code=000 total=0.000187
 
 Вивід кроків 6.3 і 6.4:
 
-```text
+```
 
 ```
 
-1. Яке значення MTU має інтерфейс `home`, через який проходить пакет до `srv`? Підтвердіть виводом `lg`.
+**1. Яке значення MTU має інтерфейс `home`, через який проходить пакет до `srv`? Підтвердіть виводом `lg`.**
 
-2. Чому команда з обсягом `M − 27` не надіслала жодного пакета в мережу, а одразу повідомила про помилку?
 
-3. Чому до `intra` повідомлення Fragmentation Needed не надійшло? Наведіть рядок `lg`, що це пояснює.
 
-4. Канал між `home` і `isp` теж вужчий за 1500 байтів, але надсилання 1 МБ на `srv` у кроці 6.3 вдалося. Чому?
+**2. Чому команда з обсягом `M − 27` не надіслала жодного пакета в мережу, а одразу повідомила про помилку?**
 
-5. Чому обмеження MTU маршруту на `pc` у кроці 6.4 усунуло проблему? Які два способи усунення на маршрутизаторі `vpn` були б кращими і чому?
+
+
+**3. Чому до `intra` повідомлення Fragmentation Needed не надійшло? Наведіть рядок `lg`, що це пояснює.**
+
+
+
+**4. Канал між `home` і `isp` теж вужчий за 1500 байтів, але надсилання 1 МБ на `srv` у кроці 6.3 вдалося. Чому?**
+
+
+
+**5. Чому обмеження MTU маршруту на `pc` у кроці 6.4 усунуло проблему? Які два способи усунення на маршрутизаторі `vpn` були б кращими і чому?**
+
+
 
 ## Висновки
 
